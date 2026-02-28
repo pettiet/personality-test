@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personality Type Assessment</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg-card: #16213e;
+    --bg-card-hover: #1a2744;
+    --accent: #e94560;
+    --accent-glow: rgba(233, 69, 96, 0.3);
+    --gold: #f5c842;
+    --teal: #0f969c;
+    --purple: #9b5de5;
+    --blue: #00b4d8;
+    --text: #edf2f4;
+    --text-dim: #8d99ae;
+    --border: rgba(255,255,255,0.08);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-pattern {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(233,69,96,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(15,150,156,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(155,93,229,0.04) 0%, transparent 60%);
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeUp 0.8s ease;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.8rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    margin-bottom: 36px;
+    animation: fadeUp 0.8s ease 0.1s both;
+  }
+  .progress-info {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; font-size: 0.85rem; color: var(--text-dim);
+  }
+  .progress-bar {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Question Card */
+  .question-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease;
+  }
+  .dimension-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .badge-ei { background: rgba(233,69,96,0.15); color: var(--accent); }
+  .badge-sn { background: rgba(15,150,156,0.15); color: var(--teal); }
+  .badge-tf { background: rgba(155,93,229,0.15); color: var(--purple); }
+  .badge-jp { background: rgba(0,180,216,0.15); color: var(--blue); }
+
+  .question-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+
+  /* Likert Scale */
+  .likert {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .likert-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 18px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    font-size: 0.95rem;
+  }
+  .likert-option:hover {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateX(4px);
+  }
+  .likert-option.selected {
+    background: rgba(233,69,96,0.1);
+    border-color: var(--accent);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  .likert-radio {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid var(--text-dim);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.25s ease;
+  }
+  .likert-option.selected .likert-radio {
+    border-color: var(--accent);
+  }
+  .likert-radio-inner {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); transform: scale(0);
+    transition: transform 0.25s ease;
+  }
+  .likert-option.selected .likert-radio-inner {
+    transform: scale(1);
+  }
+
+  /* Navigation */
+  .nav-buttons {
+    display: flex; gap: 12px; justify-content: flex-end;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+  .btn {
+    padding: 12px 28px; border-radius: 12px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 500;
+    cursor: pointer; transition: all 0.25s ease;
+  }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+  .btn-primary {
+    background: var(--accent); color: white;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px var(--accent-glow);
+  }
+
+  /* Results */
+  .results { animation: fadeUp 0.6s ease; }
+  .type-reveal {
+    text-align: center; margin-bottom: 40px;
+    padding: 48px 32px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    position: relative; overflow: hidden;
+  }
+  .type-reveal::before {
+    content: ''; position: absolute; inset: -2px;
+    background: conic-gradient(from 0deg, var(--accent), var(--purple), var(--teal), var(--blue), var(--accent));
+    border-radius: var(--radius); z-index: -1;
+    animation: spin 6s linear infinite;
+    opacity: 0.4;
+  }
+  .type-reveal::after {
+    content: ''; position: absolute; inset: 2px;
+    background: var(--bg-card); border-radius: calc(var(--radius) - 2px); z-index: -1;
+  }
+  .type-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-dim); margin-bottom: 12px; }
+  .type-code {
+    font-family: 'DM Serif Display', serif;
+    font-size: 4.5rem; letter-spacing: 0.08em;
+    background: linear-gradient(135deg, var(--gold), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .type-name { font-size: 1.3rem; color: var(--text); font-weight: 300; }
+
+  .dimension-results {
+    display: grid; gap: 16px; margin-bottom: 32px;
+  }
+  .dim-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 28px;
+  }
+  .dim-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .dim-labels {
+    display: flex; justify-content: space-between;
+    font-size: 0.82rem; margin-bottom: 8px;
+  }
+  .dim-labels span { font-weight: 500; }
+  .dim-labels .active-label { color: var(--gold); }
+  .dim-bar {
+    height: 8px; background: rgba(255,255,255,0.06);
+    border-radius: 4px; position: relative; overflow: hidden;
+  }
+  .dim-fill {
+    height: 100%; border-radius: 4px;
+    transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fill-ei { background: linear-gradient(90deg, var(--accent), #ff6b81); }
+  .fill-sn { background: linear-gradient(90deg, var(--teal), #2dd4a8); }
+  .fill-tf { background: linear-gradient(90deg, var(--purple), #c084fc); }
+  .fill-jp { background: linear-gradient(90deg, var(--blue), #38bdf8); }
+  .dim-pct {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+  }
+
+  .description-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px;
+    line-height: 1.75; color: var(--text-dim);
+    font-size: 0.95rem;
+  }
+  .description-card h3 {
+    font-family: 'DM Serif Display', serif;
+    color: var(--text); font-size: 1.2rem;
+    margin-bottom: 16px;
+  }
+  .description-card p { margin-bottom: 14px; }
+  .description-card strong { color: var(--text); font-weight: 500; }
+
+  .restart-wrap { text-align: center; margin-top: 32px; }
+
+  /* Start screen */
+  .start-screen { text-align: center; animation: fadeUp 0.6s ease; }
+  .start-screen .features {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    margin: 32px 0; text-align: left;
+  }
+  .feature {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .feature-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .feature h3 { font-size: 0.9rem; margin-bottom: 4px; }
+  .feature p { font-size: 0.8rem; color: var(--text-dim); line-height: 1.4; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 2rem; }
+    .question-text { font-size: 1.15rem; }
+    .type-code { font-size: 3.2rem; }
+    .start-screen .features { grid-template-columns: 1fr; }
+    .container { padding: 24px 16px; }
+    .question-card { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="container">
+
+  <!-- START SCREEN -->
+  <div id="startScreen" class="start-screen">
+    <div class="header">
+      <h1>Discover Your Type</h1>
+      <p>A personality assessment based on Jungian psychology — the same framework behind the Myers-Briggs model.</p>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <h3>Energy</h3>
+        <p>Extraversion vs. Introversion</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🔍</div>
+        <h3>Information</h3>
+        <p>Sensing vs. Intuition</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">⚖️</div>
+        <h3>Decisions</h3>
+        <p>Thinking vs. Feeling</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🗓️</div>
+        <h3>Structure</h3>
+        <p>Judging vs. Perceiving</p>
+      </div>
+    </div>
+    <p style="color:var(--text-dim); font-size:0.9rem; margin-bottom:24px;">40 questions · ~8 minutes · </p>
+    <button class="btn btn-primary" onclick="startQuiz()" style="padding:16px 48px; font-size:1.05rem;">Begin Assessment</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quizScreen" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="progressLabel">Question 1 of 40</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="question-card" id="questionCard">
+      <div class="dimension-badge" id="dimBadge"></div>
+      <div class="question-text" id="questionText"></div>
+      <div class="likert" id="likertOptions"></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" id="prevBtn" onclick="prevQuestion()" disabled>← Back</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="resultsScreen" class="hidden"></div>
+
+</div>
+
+<script>
+// ─── QUESTIONS ────────────────────────────────────────
+// dimension: EI, SN, TF, JP
+// direction: 1 = first letter scores high, -1 = second letter scores high
+const questions = [
+  // E/I (10 questions)
+  { dim: "EI", dir: -1, text: "After a long week, I'd rather spend the weekend at a social gathering than staying in." },
+  { dim: "EI", dir: 1, text: "I need time alone to recharge after being around people for extended periods." },
+  { dim: "EI", dir: -1, text: "I tend to think out loud and process ideas by talking them through with others." },
+  { dim: "EI", dir: 1, text: "I prefer to fully think through my ideas before sharing them with a group." },
+  { dim: "EI", dir: -1, text: "I'm energized by meeting new people and find it easy to strike up conversations." },
+  { dim: "EI", dir: 1, text: "I'd rather have a deep conversation with one close friend than chat with many acquaintances." },
+  { dim: "EI", dir: -1, text: "In meetings, I'm usually one of the first to speak up and share my thoughts." },
+  { dim: "EI", dir: 1, text: "Being the center of attention feels uncomfortable to me, even among people I know well." },
+  { dim: "EI", dir: -1, text: "I get restless if I spend too much time alone without social interaction." },
+  { dim: "EI", dir: 1, text: "I often feel drained after attending large social events, even if I enjoyed them." },
+
+  // S/N (10 questions)
+  { dim: "SN", dir: -1, text: "I focus on what's real and concrete rather than what could theoretically be possible." },
+  { dim: "SN", dir: 1, text: "I'm drawn to exploring abstract ideas and imagining future possibilities." },
+  { dim: "SN", dir: -1, text: "I trust hands-on experience and proven methods more than untested theories." },
+  { dim: "SN", dir: 1, text: "I often see patterns and connections that others don't seem to notice." },
+  { dim: "SN", dir: -1, text: "I prefer step-by-step instructions over figuring things out through trial and error." },
+  { dim: "SN", dir: 1, text: "I get bored with routine tasks and crave novelty and new approaches." },
+  { dim: "SN", dir: -1, text: "When describing something, I tend to be very specific and detail-oriented." },
+  { dim: "SN", dir: 1, text: "I'm more interested in the big picture than in the fine details of a project." },
+  { dim: "SN", dir: -1, text: "I prefer dealing with facts and data rather than theories and speculation." },
+  { dim: "SN", dir: 1, text: "My mind naturally wanders to 'what if' scenarios and future implications." },
+
+  // T/F (10 questions)
+  { dim: "TF", dir: -1, text: "When making decisions, logical analysis matters more to me than how people feel about it." },
+  { dim: "TF", dir: 1, text: "I find it important to consider everyone's feelings before making a group decision." },
+  { dim: "TF", dir: -1, text: "I'd rather hear the honest truth, even if it's blunt, than have someone spare my feelings." },
+  { dim: "TF", dir: 1, text: "I naturally pick up on the emotional atmosphere in a room." },
+  { dim: "TF", dir: -1, text: "I believe fairness means applying the same rules consistently to everyone." },
+  { dim: "TF", dir: 1, text: "I think fairness means considering each person's unique circumstances." },
+  { dim: "TF", dir: -1, text: "When giving feedback, I focus on what needs to improve rather than what's already good." },
+  { dim: "TF", dir: 1, text: "Harmony in my relationships is one of my top priorities." },
+  { dim: "TF", dir: -1, text: "I'm more convinced by logical arguments than emotional appeals." },
+  { dim: "TF", dir: 1, text: "I often make decisions based on my values and gut feelings, even if the data suggests otherwise." },
+
+  // J/P (10 questions)
+  { dim: "JP", dir: -1, text: "I like to have a plan and feel unsettled when things are up in the air." },
+  { dim: "JP", dir: 1, text: "I prefer to keep my options open and decide things at the last minute." },
+  { dim: "JP", dir: -1, text: "I make to-do lists and feel satisfaction crossing things off." },
+  { dim: "JP", dir: 1, text: "I work best under pressure and often get a burst of energy near deadlines." },
+  { dim: "JP", dir: -1, text: "I prefer a structured daily routine over going with the flow." },
+  { dim: "JP", dir: 1, text: "I enjoy spontaneity and find rigid schedules feel confining." },
+  { dim: "JP", dir: -1, text: "I tend to finish one project before starting another." },
+  { dim: "JP", dir: 1, text: "I often have multiple projects going at once and bounce between them." },
+  { dim: "JP", dir: -1, text: "Making a decision brings me relief, even if it's not the perfect choice." },
+  { dim: "JP", dir: 1, text: "I'd rather gather more information than commit to a decision too early." },
+];
+
+const likertLabels = [
+  "Strongly Disagree",
+  "Disagree",
+  "Slightly Disagree",
+  "Neutral",
+  "Slightly Agree",
+  "Agree",
+  "Strongly Agree"
+];
+
+const likertValues = [-3, -2, -1, 0, 1, 2, 3];
+
+let currentQ = 0;
+let answers = new Array(questions.length).fill(null);
+
+// ─── TYPE DESCRIPTIONS ────────────────────────────────
+const typeDescriptions = {
+  "INTJ": { name: "The Architect", desc: "Strategic, independent, and determined. You see the world as a chess board — always thinking several moves ahead. You combine imagination with reliability, using innovative ideas to achieve ambitious goals. You value competence and logic, and you hold yourself (and others) to high standards." },
+  "INTP": { name: "The Logician", desc: "Analytical, objective, and quietly inventive. You love dissecting complex problems and finding elegant solutions. Your mind is constantly building and testing mental models of how things work. You prize intellectual freedom and can see logical inconsistencies that others miss entirely." },
+  "ENTJ": { name: "The Commander", desc: "Bold, strategic, and naturally authoritative. You see inefficiency as a challenge to overcome and you have no shortage of confidence to lead the charge. You think in systems and long-term outcomes, and you inspire others through your sheer force of will and vision." },
+  "ENTP": { name: "The Debater", desc: "Quick-witted, resourceful, and intellectually fearless. You love the thrill of a good argument — not to be combative, but to sharpen ideas. You see possibilities everywhere and enjoy challenging the status quo. Routine bores you; reinvention energizes you." },
+  "INFJ": { name: "The Advocate", desc: "Insightful, principled, and quietly passionate. You have an unusual ability to sense what others are feeling and thinking, often before they know it themselves. You're driven by a deep desire to help others and make the world a better place, guided by a strong internal moral compass." },
+  "INFP": { name: "The Mediator", desc: "Idealistic, empathetic, and deeply creative. You navigate the world guided by your values and a rich inner life. You see the best in people and are always searching for meaning and authenticity. Your quiet exterior belies a passionate, caring nature." },
+  "ENFJ": { name: "The Protagonist", desc: "Charismatic, empathetic, and inspiring. You have a natural ability to bring people together and motivate them toward a shared vision. You genuinely care about others' growth and well-being, and your warmth and confidence make people trust and follow you." },
+  "ENFP": { name: "The Campaigner", desc: "Enthusiastic, creative, and sociable. You see life as full of possibilities and you want to explore every single one. Your energy is contagious, and you have a remarkable ability to connect with people from all walks of life. You thrive on inspiration and authenticity." },
+  "ISTJ": { name: "The Logistician", desc: "Dependable, thorough, and practical. You are the backbone that keeps things running smoothly. You value tradition, loyalty, and doing things right the first time. When you commit to something, people can count on you to follow through with precision and integrity." },
+  "ISFJ": { name: "The Defender", desc: "Warm, dedicated, and observant. You quietly take care of the people and things you care about, often going above and beyond without seeking recognition. You have an excellent memory for details about people and a deep sense of responsibility to those you love." },
+  "ESTJ": { name: "The Executive", desc: "Organized, logical, and assertive. You bring order to chaos and take pride in getting things done efficiently. You value honesty, dedication, and clear structure. People look to you for direction because you lead with confidence and follow through on your commitments." },
+  "ESFJ": { name: "The Consul", desc: "Caring, sociable, and loyal. You have a genuine talent for making people feel welcome and valued. You thrive on harmony and cooperation, and you'll go out of your way to help others. You're attuned to social dynamics and take your responsibilities to others seriously." },
+  "ISTP": { name: "The Virtuoso", desc: "Practical, observant, and hands-on. You learn best by doing and have a natural talent for understanding how things work. You're adaptable and efficient, preferring to deal with situations as they arise rather than over-planning. You value freedom and direct action." },
+  "ISFP": { name: "The Adventurer", desc: "Gentle, sensitive, and open-minded. You experience the world through your senses and have a strong aesthetic appreciation. You live in the present moment and prefer to show your values through actions rather than words. You're flexible, caring, and quietly passionate." },
+  "ESTP": { name: "The Entrepreneur", desc: "Energetic, pragmatic, and action-oriented. You thrive in the moment and have a knack for reading people and situations quickly. You prefer to act first and reflect later, and you bring an infectious energy to everything you do. You're a natural problem-solver who loves hands-on challenges." },
+  "ESFP": { name: "The Entertainer", desc: "Spontaneous, energetic, and fun-loving. You light up every room you walk into and you genuinely love making others happy. You live fully in the present and have a talent for turning ordinary moments into memorable experiences. Your warmth and humor draw people to you naturally." },
+};
+
+// ─── FUNCTIONS ────────────────────────────────────────
+function startQuiz() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const card = document.getElementById('questionCard');
+  card.style.animation = 'none';
+  card.offsetHeight; // reflow
+  card.style.animation = 'fadeUp 0.4s ease';
+
+  // Badge
+  const badge = document.getElementById('dimBadge');
+  const dimNames = { EI: "Energy", SN: "Information", TF: "Decisions", JP: "Structure" };
+  const badgeClass = { EI: "badge-ei", SN: "badge-sn", TF: "badge-tf", JP: "badge-jp" };
+  badge.className = "dimension-badge " + badgeClass[q.dim];
+  badge.textContent = dimNames[q.dim];
+
+  // Question
+  document.getElementById('questionText').textContent = q.text;
+
+  // Progress
+  document.getElementById('progressLabel').textContent = `Question ${currentQ + 1} of ${questions.length}`;
+  const pct = Math.round(((currentQ) / questions.length) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  // Likert
+  const container = document.getElementById('likertOptions');
+  container.innerHTML = '';
+  likertLabels.forEach((label, i) => {
+    const div = document.createElement('div');
+    div.className = 'likert-option' + (answers[currentQ] === likertValues[i] ? ' selected' : '');
+    div.innerHTML = `<div class="likert-radio"><div class="likert-radio-inner"></div></div><span>${label}</span>`;
+    div.onclick = () => selectAnswer(likertValues[i]);
+    container.appendChild(div);
+  });
+
+  // Nav
+  document.getElementById('prevBtn').disabled = currentQ === 0;
+  updateNextBtn();
+}
+
+function selectAnswer(val) {
+  answers[currentQ] = val;
+  renderQuestion();
+  // Auto-advance after a short delay
+  setTimeout(() => {
+    if (currentQ < questions.length - 1) {
+      nextQuestion();
+    } else {
+      updateNextBtn();
+    }
+  }, 300);
+}
+
+function updateNextBtn() {
+  const btn = document.getElementById('nextBtn');
+  if (currentQ === questions.length - 1) {
+    btn.textContent = 'See Results →';
+    btn.disabled = answers[currentQ] === null;
+    btn.onclick = showResults;
+  } else {
+    btn.textContent = 'Next →';
+    btn.disabled = answers[currentQ] === null;
+    btn.onclick = nextQuestion;
+  }
+}
+
+function nextQuestion() {
+  if (answers[currentQ] === null) return;
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    renderQuestion();
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultsScreen').classList.remove('hidden');
+
+  // Calculate scores
+  const scores = { EI: 0, SN: 0, TF: 0, JP: 0 };
+  questions.forEach((q, i) => {
+    if (answers[i] !== null) {
+      scores[q.dim] += answers[i] * q.dir;
+    }
+  });
+
+  // Determine type
+  const E_I = scores.EI > 0 ? 'I' : 'E';
+  const S_N = scores.SN > 0 ? 'N' : 'S';
+  const T_F = scores.TF > 0 ? 'F' : 'T';
+  const J_P = scores.JP > 0 ? 'P' : 'J';
+  const type = E_I + S_N + T_F + J_P;
+
+  // Percentages (map -30..30 to 0..100)
+  const maxScore = 30; // 10 questions * 3 max
+  const pctI = Math.round(50 + (scores.EI / maxScore) * 50);
+  const pctN = Math.round(50 + (scores.SN / maxScore) * 50);
+  const pctF = Math.round(50 + (scores.TF / maxScore) * 50);
+  const pctP = Math.round(50 + (scores.JP / maxScore) * 50);
+
+  const info = typeDescriptions[type] || { name: "Unique Type", desc: "Your combination is rare and fascinating." };
+
+  document.getElementById('resultsScreen').innerHTML = `
+    <div class="header">
+      <h1>Your Results</h1>
+    </div>
+    <div class="results">
+      <div class="type-reveal">
+        <div class="type-label">Your Personality Type</div>
+        <div class="type-code">${type}</div>
+        <div class="type-name">${info.name}</div>
+      </div>
+
+      <div class="dimension-results">
+        ${renderDimBar('Extraversion', 'Introversion', 100 - pctI, pctI, 'ei', E_I === 'E' ? 'left' : 'right')}
+        ${renderDimBar('Sensing', 'Intuition', 100 - pctN, pctN, 'sn', S_N === 'S' ? 'left' : 'right')}
+        ${renderDimBar('Thinking', 'Feeling', 100 - pctF, pctF, 'tf', T_F === 'T' ? 'left' : 'right')}
+        ${renderDimBar('Judging', 'Perceiving', 100 - pctP, pctP, 'jp', J_P === 'J' ? 'left' : 'right')}
+      </div>
+
+      <div class="description-card">
+        <h3>${info.name}: ${type}</h3>
+        <p>${info.desc}</p>
+        <p><strong>Note:</strong> This assessment is inspired by the Jungian personality dimensions used in Myers-Briggs. It's a helpful framework for self-reflection, but remember — no personality test captures the full complexity of who you are. Use it as a starting point for understanding your natural tendencies, not as a rigid box.</p>
+      </div>
+
+      <div class="restart-wrap">
+        <button class="btn btn-primary" onclick="restart()" style="padding:14px 40px;">Take It Again</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderDimBar(leftLabel, rightLabel, leftPct, rightPct, dimKey, activeDir) {
+  const displayPct = activeDir === 'left' ? leftPct : rightPct;
+  const fillWidth = activeDir === 'left' ? leftPct : rightPct;
+  const fillDir = activeDir === 'right' ? `style="margin-left:auto;"` : '';
+  return `
+    <div class="dim-card">
+      <div class="dim-header">
+        <span class="dim-pct">${displayPct}%</span>
+      </div>
+      <div class="dim-labels">
+        <span class="${activeDir === 'left' ? 'active-label' : ''}">${leftLabel} (${leftLabel[0]})</span>
+        <span class="${activeDir === 'right' ? 'active-label' : ''}">${rightLabel} (${rightLabel === 'Intuition' ? 'N' : rightLabel[0]})</span>
+      </div>
+      <div class="dim-bar">
+        <div class="dim-fill fill-${dimKey}" style="width:${fillWidth}%; ${activeDir === 'right' ? 'margin-left:auto;' : ''}" ></div>
+      </div>
+    </div>
+  `;
+}
+
+function restart() {
+  currentQ = 0;
+  answers = new Array(questions.length).fill(null);
+  document.getElementById('resultsScreen').classList.add('hidden');
+  document.getElementById('resultsScreen').innerHTML = '';
+  document.getElementById('startScreen').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
